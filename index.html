@@ -7,7 +7,7 @@
 <title>InSureU Holiday Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg1:#2a0b45;--bg2:#46166b;--ink:#fff;--card:#fff;--cardink:#1d1230;
@@ -2823,7 +2823,7 @@ function Host(){
      if(n>=activeCount())timeUp();
    }
  }
- let bT=null; function throttleBroadcast(){if(bT)return;bT=setTimeout(()=>{bT=null;broadcast()},400)}
+ let bT=null; function throttleBroadcast(){if(bT)return;bT=setTimeout(()=>{bT=null;broadcast()},200)}
  const activeCount=()=>G.order.filter(id=>!G.kicked[id]).length;
  function updateCount(){const el=$('#pcount');if(el)el.textContent=activeCount();const ch=$('#chips');if(ch)ch.classList.toggle('compact',activeCount()>40);const s=$('#next');if(s&&G.ph==='lobby')s.disabled=activeCount()<1}
 
@@ -3015,11 +3015,12 @@ function Player(){
 
  function start(){
    wake();connecting();
-   bus=Bus({urls:BROKERS,all:false,subs:[root()+'/s',root()+'/h'],onMsg,onStatus:st=>{
-     if(st[bus?bus.active:0]==='on'){sendJoin()}
+   // connect to every relay at once; whichever answers first wins, the rest are backups
+   let onCount=0;
+   bus=Bus({urls:BROKERS,all:true,subs:[root()+'/s'],onMsg,onStatus:st=>{
+     const n=st.filter(s=>s==='on').length; if(n>onCount&&!acked())setTimeout(sendJoin,0); onCount=n;
    }});
-   clearInterval(joinT);joinT=setInterval(()=>{if(!acked())sendJoin()},3000);
-   clearInterval(hbWatch);hbWatch=setInterval(()=>{ if(Date.now()-hbSeen>16000){hbSeen=Date.now();bus.rotate&&bus.rotate()} },2000);
+   clearInterval(joinT);joinT=setInterval(()=>{if(!acked())sendJoin()},1500);
    setTimeout(()=>{if(!S)connecting('Looking for the game…')},6000);
    setTimeout(()=>{if(!S){show(`<div class="msg"><h1>Can’t find game ${esc(me.pin)}</h1><p>Check the PIN on the big screen. If you’re on venue Wi-Fi, try switching to mobile data.</p><button class="btn" id="retry">Try again</button><button class="btn dark" id="chg">Change PIN or name</button></div>`);
      $('#retry').onclick=()=>location.reload();$('#chg').onclick=()=>{store.del(SAVE);me={};location.hash='';location.reload()}}},26000);
